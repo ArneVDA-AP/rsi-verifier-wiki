@@ -1,0 +1,144 @@
+site_name: RSI Verifier Wiki
+site_url: https://arnevda-ap.github.io/rsi-verifier-wiki/
+site_description: Execution-grounded, self-improving CEGIS verifier — architecture, components, decisions, findings
+site_author: Arne Van Den Abbeele
+copyright: "© 2026 Arne Van Den Abbeele"
+docs_dir: docs
+
+exclude_docs: |
+  INGEST-PLAN.md
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.tooltips
+    - toc.follow
+
+plugins:
+  - search
+  - tags
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - def_list
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Components:
+    - components/cegis-loop.md
+    - components/falsifier.md
+    - components/counterexample-accumulator.md
+    - components/mutation-engine.md
+    - components/active-discovery-search.md
+    - components/line-coverage-tracer.md
+    - components/oracle-harness.md
+    - components/property-differential.md
+    - components/anti-gaming-coverage.md
+    - components/reference-generator.md
+    - components/mutation-fitness-checksets.md
+    - components/exam-partition.md
+    - components/task-spec-contract.md
+    - components/core-types.md
+    - components/calibrate-v4.md
+    - components/tasks-and-benchmarks.md
+    - components/experiment-harnesses.md
+  - Concepts:
+    - concepts/cegis.md
+    - concepts/rsi-on-the-verifier.md
+    - concepts/execution-grounding.md
+    - concepts/different-machine-leverage.md
+    - concepts/formally-checkable-scope-boundary.md
+    - concepts/independence-ladder.md
+    - concepts/frozen-oracle-anchor.md
+    - concepts/counterexample-accumulation.md
+    - concepts/mutation-score-fitness.md
+    - concepts/equivalent-mutant-problem.md
+    - concepts/coverage-anti-gaming.md
+    - concepts/depth-vs-breadth-conditional.md
+    - concepts/gradient-granularity.md
+    - concepts/granularity-convergence-efficiency-open.md
+    - concepts/passive-vs-active-search.md
+    - concepts/rsi-soundness-non-vanishing-grounding.md
+    - concepts/trusted-reference-validation.md
+    - concepts/verdict-binary-vs-graded.md
+    - concepts/watchdog-terminal-verifier-vision.md
+  - Decisions:
+    - decisions/scope-formally-checkable-only.md
+    - decisions/compose-mature-primitives.md
+    - decisions/two-falsifiable-success-criteria.md
+    - decisions/rsi-driven-by-coverage.md
+    - decisions/verifier-never-calls-llm.md
+    - decisions/defer-formal-specmining-llmjudge.md
+    - decisions/clean-room-rebuild-staged.md
+    - decisions/csvnorm-first-target.md
+    - decisions/custom-ast-mutation-engine.md
+    - decisions/taskspec-parameterization-v2.md
+    - decisions/rearchitect-falsify-input-rung.md
+    - decisions/falsify-rung-order.md
+    - decisions/mini-sql-escalation.md
+    - decisions/mini-sql-py-reenable-mutation.md
+    - decisions/evalplus-over-bird.md
+    - decisions/v4-two-part-calibration-gate.md
+    - decisions/v3-prove-the-claims.md
+    - decisions/pivot-to-active-search-v4.md
+    - decisions/adopt-documented-benchmark.md
+    - decisions/watchdog-layer-deferred.md
+    - decisions/refuted-v4-angles.md
+    - decisions/quantum-keep-binary-add-graded.md
+  - Findings:
+    - findings/mvp-m2-flat-saturation.md
+    - findings/mvp-claim2-static-rung.md
+    - findings/mvp-coarse-gradient-rung1.md
+    - findings/mvp-depth-outside-validity.md
+    - findings/mvp-bugs-found-by-running.md
+    - findings/hollow-offline-prototype.md
+    - findings/v2-convergence-degenerate.md
+    - findings/v2-weak-one-trial-signal.md
+    - findings/v3-claim1-null.md
+    - findings/v3-claim2-flat-null.md
+    - findings/v3-survivor-diagnostic.md
+    - findings/v3-root-cause-passive.md
+    - findings/v3-verdicts-hold-adversarial.md
+    - findings/evalplus-mbpp-saturated.md
+    - findings/v4-ab-smoke-null.md
+    - findings/bird-gold-sql-noise.md
+    - findings/engineering-gotchas.md
+  - Tags: tags.md
