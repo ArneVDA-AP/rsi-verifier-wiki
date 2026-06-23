@@ -80,6 +80,7 @@ nav:
     - components/calibrate-v4.md
     - components/tasks-and-benchmarks.md
     - components/experiment-harnesses.md
+    - components/calibrated-verdict.md
   - Concepts:
     - concepts/cegis.md
     - concepts/rsi-on-the-verifier.md
@@ -99,6 +100,7 @@ nav:
     - concepts/rsi-soundness-non-vanishing-grounding.md
     - concepts/trusted-reference-validation.md
     - concepts/verdict-binary-vs-graded.md
+    - concepts/calibrated-confidence-verdict.md
     - concepts/watchdog-terminal-verifier-vision.md
   - Decisions:
     - decisions/scope-formally-checkable-only.md
@@ -123,6 +125,8 @@ nav:
     - decisions/watchdog-layer-deferred.md
     - decisions/refuted-v4-angles.md
     - decisions/quantum-keep-binary-add-graded.md
+    - decisions/v5-calibrated-verdict.md
+    - decisions/jepa-world-model-parked.md
   - Findings:
     - findings/mvp-m2-flat-saturation.md
     - findings/mvp-claim2-static-rung.md
@@ -139,6 +143,8 @@ nav:
     - findings/v3-verdicts-hold-adversarial.md
     - findings/evalplus-mbpp-saturated.md
     - findings/v4-ab-smoke-null.md
+    - findings/v5-calibrated-verdict-breaks-wall.md
+    - findings/v5-no-timeout-open-ended-d.md
     - findings/bird-gold-sql-noise.md
     - findings/engineering-gotchas.md
   - Tags: tags.md

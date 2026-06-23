@@ -14,11 +14,15 @@ self-improvement (RSI) lives on the **verifier**, not the generator
 its leverage is being a [different machine](concepts/different-machine-leverage.md) from the
 generator (execution, differential checks, adversarial input search), and its scope is strictly the
 [formally-checkable domains](concepts/formally-checkable-scope-boundary.md) (code, structured data,
-math) where execution is ground truth. The project has run an **MVP → v2 → v3 → v4** arc; all
-headline empirical claims so far have come back **null/flat**, each adversarially re-checked. The
-diagnosed root cause is that the verifier was **[passive](concepts/passive-vs-active-search.md)**,
-and **v4 — an active counterexample search — is in-flight, with only a smoke result so far**. See
-the [Architecture Overview](architecture.md) for the full data-flow.
+math) where execution is ground truth. The project has run an **MVP → v2 → v3 → v4 → v5** arc. The
+MVP–v4 headline claims came back **null/flat** (each adversarially re-checked); the diagnosed root
+cause was a **[passive](concepts/passive-vs-active-search.md)** verifier measured by a **flat,
+binary** signal. **v5 changed the measurement** — a
+[calibrated, non-binary verdict](concepts/calibrated-confidence-verdict.md) (Bayesian Beta-Binomial
++ Clopper–Pearson over execution outcomes) — and **broke the flat-aggregate wall**: it is calibrated
+(gate PASS) and strongly discriminative where the binary mutation-score had been flat
+([v5 result](findings/v5-calibrated-verdict-breaks-wall.md)). See the
+[Architecture Overview](architecture.md) for the full data-flow.
 
 ---
 
@@ -47,6 +51,7 @@ The real subsystems — one page per module under `verifier/` (and `verifier/tas
 | [v4 Calibration Gate](components/calibrate-v4.md) | Screens a benchmark for in-band Haiku headroom (two-part gate) **before** it is admitted as a v4 task. |
 | [Experiment Harnesses (MVP–v4)](components/experiment-harnesses.md) | The per-milestone entrypoints (one canonical CLI extended four times) plus the zero-LLM self-test that wires the stack. |
 | [Task Ladder & Benchmarks](components/tasks-and-benchmarks.md) | The concrete problems — a ladder of registered `TaskSpec`s escalating from csvnorm to a documented function-synthesis benchmark. |
+| [Calibrated Verdict (confidence + verdict + gate)](components/calibrated-verdict.md) | **(v5)** The calibrated non-binary verdict — Beta-Binomial `conf_correct` + a Clopper–Pearson guaranteed bound + SPRT over execution outcomes, plus the calibration gate that validates it. |
 
 ### Concepts
 
@@ -73,6 +78,7 @@ Cross-cutting ideas that recur across the sources.
 | [Trusted-Reference Validation](concepts/trusted-reference-validation.md) | A mutation-target reference must be proven byte-equivalent to a trusted oracle before it can be mutated — so what we mutate is known-correct. |
 | [Binary vs Graded Verdict](concepts/verdict-binary-vs-graded.md) | The atomic verdict stays irreducibly binary; only the *aggregate* "no CE exists" is graded — and classically, not quantumly. |
 | [Watchdog + Terminal Verifier Vision](concepts/watchdog-terminal-verifier-vision.md) | The north-star — a multi-layer verifier running both continuously (watchdog) and terminally; the current build is only the terminal layer. |
+| [Calibrated Confidence Verdict (SMC)](concepts/calibrated-confidence-verdict.md) | **(v5)** "How possible is it correct under `D`?" — a calibrated graded verdict via Statistical Model Checking, execution still the sole arbiter; the realized graded verdict. |
 
 ### Decisions
 
@@ -102,6 +108,8 @@ Significant architectural / empirical decisions, each with a Status field.
 | [Watchdog Layer Deferred to v5+](decisions/watchdog-layer-deferred.md) | Deferred |
 | [Refuted v4 Angles](decisions/refuted-v4-angles.md) | Rejected |
 | [Quantum: Keep Binary, Add Graded](decisions/quantum-keep-binary-add-graded.md) | Rejected (quantum) / Adopted-direction (classical graded) |
+| [v5: Calibrated Non-Binary Verdict (SMC)](decisions/v5-calibrated-verdict.md) | Shipped |
+| [JEPA / World-Model: Framing Kept, Net Parked](decisions/jepa-world-model-parked.md) | Decided (framing kept, learned net parked) |
 
 ### Findings
 
@@ -124,6 +132,8 @@ Notable empirical results, insights, and recurring gotchas.
 | [v3 Verdicts Hold Under Adversarial Re-Check](findings/v3-verdicts-hold-adversarial.md) | Insight |
 | [EvalPlus MBPP+ Saturated for Haiku](findings/evalplus-mbpp-saturated.md) | Result |
 | [v4 Directed-vs-Passive Smoke Null](findings/v4-ab-smoke-null.md) | Result (smoke — wiring-validation) |
+| [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](findings/v5-calibrated-verdict-breaks-wall.md) | Result (positive — headline) |
+| [v5 No-Timeout Limit on Open-Ended D](findings/v5-no-timeout-open-ended-d.md) | Limitation |
 | [BIRD Gold-SQL Noise](findings/bird-gold-sql-noise.md) | Blocker |
 | [Engineering Gotchas](findings/engineering-gotchas.md) | Gotcha |
 
@@ -159,19 +169,43 @@ and is still in-flight.
   [escalation off hand-rolled tasks](decisions/adopt-documented-benchmark.md). The only v4
   experiment so far is a 2-problem smoke A/B that returned **null**
   ([v4 smoke null](findings/v4-ab-smoke-null.md)).
+- **v5 — calibrated verdict; the wall breaks.** v5 attacked the *measurement*, not the search: a
+  [calibrated, non-binary verdict](concepts/calibrated-confidence-verdict.md) (Bayesian Beta-Binomial
+  `conf_correct` + a Clopper–Pearson guaranteed bound + SPRT, execution as the sole arbiter). The
+  [calibration gate PASSed](findings/v5-calibrated-verdict-breaks-wall.md) (coverage 0.971) and the
+  verdict is strongly discriminative (AUC 0.985→1.0, Brier 3.7×) where the binary mutation-score had
+  been flat; directed search adds a statistically-robust per-budget bug-detection edge (p=5e-8) on
+  rare-edge bugs. The one honest NULL is the pre-registered *smoothness-rise* (an AUC-ceiling
+  artifact). The JEPA/world-model *framing* is kept while a learned net was
+  [parked on evidence](decisions/jepa-world-model-parked.md). Open: the un-ceilinged
+  [open-ended-`D` witness](findings/v5-no-timeout-open-ended-d.md) awaits a timeout fix, and no
+  worst-case necessity certificate exists without formal methods.
 
 ---
 
 !!! warning "Status & caveats"
-    **v4 is in-flight — never read it as a demonstrated win.** Every quantitative result in this
-    wiki is first-measurement **low-N** (MVP N=5, v2 N=4, v3 N=12, v4 smoke N=2), spans 1–2 tasks,
-    and uses a **single model (Haiku-4.5)** — it is **directional, not robust**. The project's
-    null/negative results are **pre-registered** and **adversarially re-checked**; they are reported
-    plainly as the hallmark they are, not spun. Each findings page carries the standing low-N note.
+    **v5 is the first robust positive** (calibration gate PASS; discrimination AUC 0.985→1.0;
+    directed-search efficiency p=5e-8 over 207 paired trials) — **but every v5 number is calibrated
+    *relative to the input distribution `D`*, not a worst-case correctness proof**, and rests on a
+    single model (Haiku-4.5) over EvalPlus + mutants. The earlier MVP–v4 milestones are
+    first-measurement **low-N** (MVP N=5, v2 N=4, v3 N=12, v4 smoke N=2), 1–2 tasks — **directional,
+    not robust**. The project's null/negative results — and v5's one honest NULL (the smoothness-rise
+    ceiling artifact) — are **pre-registered** and **adversarially re-checked**, reported plainly as
+    the hallmark they are, not spun. Each findings page carries the standing low-N note.
 
 ---
 
 ## Ingest log
+
+**2026-06-23 — v5 integrated.** Added the calibrated non-binary verdict (SMC): 1 component
+([Calibrated Verdict](components/calibrated-verdict.md)), 1 concept
+([Calibrated Confidence Verdict](concepts/calibrated-confidence-verdict.md)), 2 decisions
+([v5](decisions/v5-calibrated-verdict.md), [JEPA parked](decisions/jepa-world-model-parked.md)),
+2 findings ([wall broken](findings/v5-calibrated-verdict-breaks-wall.md),
+[no-timeout limit](findings/v5-no-timeout-open-ended-d.md)); updated
+[Binary vs Graded Verdict](concepts/verdict-binary-vs-graded.md) — the recommended graded verdict is
+now **shipped**. `master` merged `build/v5`; the flat-aggregate wall is broken (gate PASS; AUC
+0.985→1.0). 84 pages total.
 
 **2026-06-22 — corpus ingested, wiki integrated.**
 
