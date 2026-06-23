@@ -55,8 +55,10 @@ swept run dir. Its docstring records the cost of getting this wrong — *"This s
 - **Path trap (in the module docstring):** never add `verifier/` itself to `sys.path` — `types.py`
   would shadow stdlib `types`.
 - **The 893-leaked-dirs lesson** lives in `_tmpscope.py`; any new mutation/CEGIS entrypoint that
-  forgets `scoped_tempdir` reintroduces the leak. See
-  [Engineering Gotchas](../findings/engineering-gotchas.md).
+  forgets `scoped_tempdir` reintroduces the leak — the MVP self-test's `_c10` did (15 `mutant_*`
+  dirs per `--self-test` run, fixed @`6a82a6e`). On Windows the trap is silent: mutant src files
+  are read-only, so a plain `ignore_errors=True` rmtree leaks them while `rmtree_robust` (clears
+  the read-only bit) does not. See [Engineering Gotchas #6](../findings/engineering-gotchas.md).
 
 ## Related
 

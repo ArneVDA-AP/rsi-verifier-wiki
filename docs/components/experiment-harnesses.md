@@ -51,6 +51,9 @@ experiment_v4.py  ARM-DIRECTED vs ARM-PASSIVE active-search A/B (EvalPlus)
   under the background runner instead (gotcha #2).
 - **Machine safety.** Any runner that triggers mutation/CEGIS must wrap work in
   `scoped_tempdir` ([Core Types + Machine Safety](core-types.md)) or it leaks `%TEMP%` dirs.
+  The MVP self-test's mutation check `_c10` was the last unscoped path — it leaked 15
+  `mutant_*` dirs per `--self-test` run until it was wrapped (fixed @`6a82a6e`); see
+  [Engineering Gotchas #6](../findings/engineering-gotchas.md).
 
 ## Related
 

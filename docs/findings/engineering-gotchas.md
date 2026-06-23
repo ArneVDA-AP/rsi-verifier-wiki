@@ -1,11 +1,11 @@
 ---
 title: "Engineering Gotchas"
-tags: [windows, subprocess, harness, deliverable-hygiene, gotcha, finding]
+tags: [windows, subprocess, harness, deliverable-hygiene, machine-safety, gotcha, finding]
 ---
 
 # Engineering Gotchas
 
-**Component:** [Reference Generator (zero-LLM twin)](../components/reference-generator.md) · [Experiment Harnesses](../components/experiment-harnesses.md)
+**Component:** [Reference Generator (zero-LLM twin)](../components/reference-generator.md) · [Experiment Harnesses](../components/experiment-harnesses.md) · [Mutation Engine](../components/mutation-engine.md) · [Core Types + Machine Safety](../components/core-types.md)
 **Severity:** Gotcha (operational traps that cost real time and recur across versions)
 
 A running log of the **operational** traps this project hit — not verifier results, but the
@@ -93,6 +93,43 @@ gains confirm the CEs hit real bugs), but **v4 should add a stable secondary sor
 `new_ces` field reports pre-dedup *attempts*, not unique additions — score unaffected, but
 the field understates accumulation saturation.
 
+## 6. Mutant materialization outside `scoped_tempdir` leaks `%TEMP%` dirs (read-only files defeat `ignore_errors`)
+
+**What happened.** `materialize_mutant()` (`verifier/mutation.py`) creates each mutant
+under `tempfile.mkdtemp(prefix="mutant_")` with **no `dir=`**, so without a scoped
+tempdir the dir lands directly in the process default temp (`%TEMP%`). The MVP
+self-test's mutation check `_c10` (`mutation:oracle_plus_properties_kills` in
+`verifier/experiment.py`) materialized 15 mutants with only a per-iteration
+`shutil.rmtree(..., ignore_errors=True)` for cleanup — so every
+`python -m verifier.experiment --self-test` run **leaked exactly 15 `mutant_*` dirs**
+into `%TEMP%`. The self-test was the **last unscoped mutation path**: the v3/v4/v5
+runners already wrapped their mutation work in `scoped_tempdir`
+(`runs/v{3,4,5}/_tmp`), but `_c10` predated the discipline.
+
+**Why it's nasty.** It is **silent and Windows-amplified.** Mutant source files are
+copied **read-only**, so `shutil.rmtree(dir, ignore_errors=True)` fails with
+`WinError 5` (access denied) and — because `ignore_errors=True` swallows the error —
+leaves the dir behind with **no trace in the output**. The self-test still reports a
+clean `[verdict] PASS 10/10`, so the leak only surfaces as a slowly filling `%TEMP%`
+nobody is watching. A per-iteration `ignore_errors` cleanup *looks* like cleanup but
+is a no-op on exactly the files it must remove. Same class of leak that the
+`_tmpscope.py` docstring records at **893 `%TEMP%` dirs** in one session.
+
+**Fix.** Wrap the whole mutation section in `scoped_tempdir(run_tmp)`
+(`verifier/_tmpscope.py`), with `run_tmp` under `runs/` so it is sweepable: it
+redirects `tempfile.tempdir` so every `mkdtemp` lands inside `run_tmp`, then sweeps
+the dir on exit with `rmtree_robust`, which clears the read-only bit
+(`os.chmod(..., S_IWRITE)`) and retries — the robust delete a plain
+`ignore_errors=True` rmtree cannot do. `_c10` now runs inside
+`with scoped_tempdir(os.path.join(_RUNS_DIR, "_tmp_self_test")):`; **scoring logic is
+byte-identical** (pure re-indent + wrapper). Verified @`6a82a6e` (merged to `master`):
+the `%TEMP%` `mutant_*` count is **unchanged across a self-test run** (`0 → 0`, was
+`+15`), `[verdict] PASS 10/10` is preserved, and the scope dir is swept (no residue).
+The general rule is already on [Core Types + Machine Safety](../components/core-types.md):
+**any code that materializes mutants or snapshots CEGIS state runs under
+`scoped_tempdir`** — `_c10` was the concrete violator, and the self-test is the repeat
+offender for resource hygiene (cf. gotcha #3, deliverable paths).
+
 ## Lessons
 
 - **Windows + LLM-CLI subprocess = force UTF-8.** This single class of bug (encoding,
@@ -104,6 +141,11 @@ the field understates accumulation saturation.
 - **Run the real loop.** Every gotcha here (and the four MVP bugs) was invisible to a green
   unit suite and only appeared when the actual end-to-end run executed — which is the
   project's own build-and-verify doctrine applied to its tooling.
+- **Mutant materialization is unsafe without a swept scope.** `scoped_tempdir` +
+  `rmtree_robust` is the only cleanup that survives Windows read-only mutant files; a
+  per-iteration `ignore_errors=True` rmtree is a silent no-op on them. Every
+  mutation/CEGIS entrypoint gets the wrapper — and the check is mechanical: the
+  `%TEMP%` `mutant_*` count must be unchanged before vs. after a run.
 
 ## Related
 
@@ -113,6 +155,8 @@ the field understates accumulation saturation.
 - [Reference Generator (zero-LLM twin)](../components/reference-generator.md) — the `claude -p` subprocess driver (gotcha #1).
 - [Experiment Harnesses (MVP–v4)](../components/experiment-harnesses.md) — `experiment.py` and the deliverable-path constants (gotcha #3) and background-run launching (gotcha #2).
 - [Execution Grounding](../concepts/execution-grounding.md) — the "run it to find the bug" thesis these gotchas illustrate.
+- [Mutation Engine + Equivalent-Mutant Filter](../components/mutation-engine.md) — `materialize_mutant()` → `tempfile.mkdtemp(prefix="mutant_")` (gotcha #6).
+- [Core Types + Machine Safety](../components/core-types.md) — `scoped_tempdir` / `rmtree_robust`, the run-scoped tempdir discipline gotcha #6 enforces.
 
 ## Sources
 
@@ -121,3 +165,5 @@ the field understates accumulation saturation.
 - `C:/Users/Admin/.claude/projects/.../memory/verifier-deliverable-path-hygiene.md` — gotcha #3 (`_RUNS_DIR` / `_M_RUNS_DIR` collision, fix @0104d73).
 - `runs/REPORT.md` — gotcha #4 (the four defects found only by running) and gotcha #1's MVP commit (`c71d866`).
 - `runs/v3/REPORT.md` — gotcha #5 (ORDER BY canonicalization weakness; `new_ces` artifact).
+- `verifier/mutation.py` (`materialize_mutant`) + `verifier/_tmpscope.py` (`scoped_tempdir`, `rmtree_robust`, the 893-dir note) + `verifier/experiment.py` (`self_test()` `_c10`), fixed @`6a82a6e` (merged to `master` @`f2524c2`) — gotcha #6 (the `mutant_*` `%TEMP%` leak and its scoped-tempdir fix).
+- `C:/Users/Admin/.claude/projects/.../memory/verifier-scoped-tempdir-machine-safety.md` — gotcha #6 (the machine-safety invariant: every mutant-materializing entrypoint runs under `scoped_tempdir`).
