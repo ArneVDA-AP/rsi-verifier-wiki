@@ -1,0 +1,3755 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Execution-grounded, self-improving CEGIS verifier — architecture, components, decisions, findings">
+      
+      
+        <meta name="author" content="Arne Van Den Abbeele">
+      
+      
+        <link rel="canonical" href="https://arnevda-ap.github.io/rsi-verifier-wiki/findings/engineering-gotchas/">
+      
+      
+        <link rel="prev" href="../bird-gold-sql-noise/">
+      
+      
+        <link rel="next" href="../../tags/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Engineering Gotchas - RSI Verifier Wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#engineering-gotchas" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="RSI Verifier Wiki" class="md-header__button md-logo" aria-label="RSI Verifier Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RSI Verifier Wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Engineering Gotchas
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="RSI Verifier Wiki" class="md-nav__button md-logo" aria-label="RSI Verifier Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RSI Verifier Wiki
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Components
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/cegis-loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CEGIS Loop (verify_refine)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/falsifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Falsifier (multi-rung)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/counterexample-accumulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Counterexample Accumulator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/mutation-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Engine + Equivalent-Mutant Filter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/active-discovery-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Active Discovery Search (discover)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/line-coverage-tracer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Line-Coverage Tracer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/oracle-harness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oracle Harness (frozen suite)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/property-differential/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Property / Differential Checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/anti-gaming-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anti-Gaming Coverage Gate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/reference-generator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference Generator (zero-LLM twin)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/mutation-fitness-checksets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation-Fitness Check-Sets (m2_check)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/exam-partition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Train/Exam Mutant Partition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/task-spec-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TaskSpec Contract + Registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/core-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Types + Machine Safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/calibrate-v4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v4 Calibration Gate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/tasks-and-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Ladder & Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/experiment-harnesses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experiment Harnesses (MVP–v4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/calibrated-verdict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibrated Verdict (confidence + verdict + gate)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Concepts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/cegis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CEGIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/rsi-on-the-verifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RSI on the Verifier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/execution-grounding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execution Grounding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/different-machine-leverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Different-Machine Leverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/formally-checkable-scope-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formally-Checkable Scope Boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/independence-ladder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Independence Ladder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/frozen-oracle-anchor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frozen-Oracle Anchor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/counterexample-accumulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Counterexample Accumulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/mutation-score-fitness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mutation Score as Fitness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/equivalent-mutant-problem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Equivalent-Mutant Problem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/coverage-anti-gaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage Anti-Gaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/depth-vs-breadth-conditional/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Depth vs Breadth (Conditional Bet)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/gradient-granularity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Counterexample Gradient Granularity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/granularity-convergence-efficiency-open/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Granularity to Convergence Efficiency (Open)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/passive-vs-active-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive vs Active Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/rsi-soundness-non-vanishing-grounding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RSI Soundness (Non-Vanishing Grounding)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/trusted-reference-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trusted-Reference Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/verdict-binary-vs-graded/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary vs Graded Verdict
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/calibrated-confidence-verdict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibrated Confidence Verdict (SMC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/watchdog-terminal-verifier-vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Watchdog + Terminal Verifier Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/scope-formally-checkable-only/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope: Formally-Checkable Only
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/compose-mature-primitives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compose Mature Primitives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/two-falsifiable-success-criteria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two Falsifiable Success Criteria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/rsi-driven-by-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RSI Driven by Coverage (Mechanisms 1-3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/verifier-never-calls-llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Invariant: The Verifier Never Calls an LLM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/defer-formal-specmining-llmjudge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Defer SMT / Spec-Mining / LLM-Judge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/clean-room-rebuild-staged/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean-Room Staged Rebuild (M0-M2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/csvnorm-first-target/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csvnorm as First Target
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/custom-ast-mutation-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom AST Mutation Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/taskspec-parameterization-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TaskSpec Parameterization (v2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/rearchitect-falsify-input-rung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Re-architect the Input-Level Rung (v2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/falsify-rung-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Falsifier Rung Order (1-5-3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/mini-sql-escalation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini_sql Escalation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/mini-sql-py-reenable-mutation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini_sql_py Re-enables Mutation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/evalplus-over-bird/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EvalPlus over BIRD (v4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/v4-two-part-calibration-gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v4 Two-Part Calibration Gate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/v3-prove-the-claims/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3: Prove the Claims
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/pivot-to-active-search-v4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v4: Pivot to Active Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/adopt-documented-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adopt a Documented Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/watchdog-layer-deferred/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Watchdog Layer Deferred to v5+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/refuted-v4-angles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refuted v4 Angles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/quantum-keep-binary-add-graded/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantum: Keep Binary, Add Graded
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/v5-calibrated-verdict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v5: Calibrated Non-Binary Verdict (SMC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/jepa-world-model-parked/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JEPA / World-Model: Framing Kept, Net Parked
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/v6-deepen-calibrated-verdict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v6 — Deepen the Calibrated Verdict (not a learned net)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Findings
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Findings
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-m2-flat-saturation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MVP M2 Held-Out Trajectory Flat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-claim2-static-rung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MVP 'Verifier > Oracle' is the Static Rung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-coarse-gradient-rung1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MVP Falsify Stalls at Coarse Rung-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-depth-outside-validity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MVP Depth Tested Outside Validity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-bugs-found-by-running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Four MVP Bugs Found Only by Running
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hollow-offline-prototype/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Hollow Offline Prototype
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v2-convergence-degenerate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2 Convergence Degenerate (0/0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v2-weak-one-trial-signal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2 Signal Weak / One-Trial-Deep
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v3-claim1-null/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3 Claim-1 (Depth>Breadth) Null
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v3-claim2-flat-null/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3 Claim-2 (RSI Real) Flat/Negative
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v3-survivor-diagnostic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3 Gate-0 Survivor Diagnostic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v3-root-cause-passive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3 Root Cause: The Verifier Is Passive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v3-verdicts-hold-adversarial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v3 Verdicts Hold Under Adversarial Re-Check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evalplus-mbpp-saturated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EvalPlus MBPP+ Saturated for Haiku
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v4-ab-smoke-null/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v4 Directed-vs-Passive Smoke Null
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v5-calibrated-verdict-breaks-wall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v5 Calibrated Verdict Breaks the Flat-Aggregate Wall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v5-no-timeout-open-ended-d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v5 No-Timeout Limit on Open-Ended D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v6-csvnorm-witness-brier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csvnorm open-ended-D witness — Brier, not AUC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v6-ce-replay-null/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cross-mutant CE-replay — NULL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bird-gold-sql-noise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BIRD Gold-SQL Noise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engineering Gotchas
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engineering Gotchas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-windows-subprocess-decodes-claude-p-output-as-cp1252-not-utf-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Windows subprocess decodes claude -p output as cp1252, not UTF-8
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-nohup-cmd-inside-a-background-tool-call-breaks-completion-tracking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. nohup &lt;cmd&gt; &amp; inside a background tool call breaks completion tracking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-diagnostic-writers-must-never-target-the-committed-deliverable-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Diagnostic writers must never target the committed deliverable paths
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-bugs-found-only-by-running-not-by-unit-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Bugs found only by running — not by unit tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mini_sql-order-by-canonicalization-is-order-sensitive-v4-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. mini_sql ORDER BY canonicalization is order-sensitive (v4 fix)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-mutant-materialization-outside-scoped_tempdir-leaks-temp-dirs-read-only-files-defeat-ignore_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Mutant materialization outside scoped_tempdir leaks %TEMP% dirs (read-only files defeat ignore_errors)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-kill-on-timeout-subprocess-differential-three-fixes-found-by-measuring-not-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Kill-on-timeout subprocess differential — three fixes found by measuring, not guessing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lessons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lessons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-windows-subprocess-decodes-claude-p-output-as-cp1252-not-utf-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Windows subprocess decodes claude -p output as cp1252, not UTF-8
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-nohup-cmd-inside-a-background-tool-call-breaks-completion-tracking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. nohup &lt;cmd&gt; &amp; inside a background tool call breaks completion tracking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-diagnostic-writers-must-never-target-the-committed-deliverable-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Diagnostic writers must never target the committed deliverable paths
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-bugs-found-only-by-running-not-by-unit-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Bugs found only by running — not by unit tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mini_sql-order-by-canonicalization-is-order-sensitive-v4-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. mini_sql ORDER BY canonicalization is order-sensitive (v4 fix)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-mutant-materialization-outside-scoped_tempdir-leaks-temp-dirs-read-only-files-defeat-ignore_errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Mutant materialization outside scoped_tempdir leaks %TEMP% dirs (read-only files defeat ignore_errors)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-kill-on-timeout-subprocess-differential-three-fixes-found-by-measuring-not-guessing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Kill-on-timeout subprocess differential — three fixes found by measuring, not guessing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lessons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lessons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:deliverable-hygiene" class="md-tag">deliverable-hygiene</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:finding" class="md-tag">finding</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:gotcha" class="md-tag">gotcha</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:harness" class="md-tag">harness</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:machine-safety" class="md-tag">machine-safety</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:subprocess" class="md-tag">subprocess</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:windows" class="md-tag">windows</a>
+      
+    
+  </nav>
+
+
+
+<h1 id="engineering-gotchas">Engineering Gotchas<a class="headerlink" href="#engineering-gotchas" title="Permanent link">&para;</a></h1>
+<p><strong>Component:</strong> <a href="../../components/reference-generator/">Reference Generator (zero-LLM twin)</a> · <a href="../../components/experiment-harnesses/">Experiment Harnesses</a> · <a href="../../components/mutation-engine/">Mutation Engine</a> · <a href="../../components/core-types/">Core Types + Machine Safety</a>
+<strong>Severity:</strong> Gotcha (operational traps that cost real time and recur across versions)</p>
+<p>A running log of the <strong>operational</strong> traps this project hit — not verifier results, but the
+Windows/harness/path hazards that bit during builds and will bite again. Each is recorded
+with the failure, the cause, and the fix so future-you doesn't re-pay the cost.</p>
+<h2 id="1-windows-subprocess-decodes-claude-p-output-as-cp1252-not-utf-8">1. Windows subprocess decodes <code>claude -p</code> output as cp1252, not UTF-8<a class="headerlink" href="#1-windows-subprocess-decodes-claude-p-output-as-cp1252-not-utf-8" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> On Windows, <code>subprocess.Popen(..., text=True)</code> /
+<code>subprocess.run(..., text=True)</code> decode the child's stdout/stderr with the <strong>OS locale
+codec (cp1252)</strong>, not UTF-8. Any non-ASCII byte the model emits — em-dash, smart quote, any
+UTF-8 multibyte — raises <code>UnicodeDecodeError: 'charmap' codec can't decode byte 0x..</code> and
+crashes the reader. Hit 2026-06-20 in <code>verifier/generator.py</code> <code>_run_solver</code> (commit
+c71d866): a streamed <code>claude -p</code> capture worked for an ASCII-only run (M0) then <strong>crashed
+mid-run</strong> (M1) on byte <code>0x9d</code>.</p>
+<p><strong>Why it's nasty.</strong> It is <strong>intermittent and Windows-only</strong> — it passes on lucky ASCII
+output and only dies later on real model text, so a long/expensive run can crash partway
+through.</p>
+<p><strong>Fix.</strong> Always pass <code>encoding="utf-8", errors="replace"</code> to Popen/run when capturing a
+subprocess that emits UTF-8 (especially <code>claude -p</code> or any LLM CLI). Do <strong>not</strong> rely on
+<code>text=True</code> alone. <code>errors="replace"</code> is the belt-and-suspenders guard against a genuinely
+malformed byte too. This is also MVP defect #2 in <code>runs/REPORT.md</code>.</p>
+<h2 id="2-nohup-cmd-inside-a-background-tool-call-breaks-completion-tracking">2. <code>nohup &lt;cmd&gt; &amp;</code> inside a background tool call breaks completion tracking<a class="headerlink" href="#2-nohup-cmd-inside-a-background-tool-call-breaks-completion-tracking" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> Wrapping a long-running command in <code>nohup &lt;cmd&gt; &amp;</code> inside a
+background-capable tool call <strong>detaches the real process from the harness</strong>. The <code>&amp;</code> makes
+the launcher shell return immediately, so the harness records the <strong>launcher's</strong> exit (an
+instant "completed, exit 0") while the real process runs <strong>detached and untracked</strong> — no
+completion notification ever fires. Hit 2026-06-20 launching the v3 Claim-1 run
+(<code>python -u -m verifier.experiment_v3 --claim1 ... &amp;</code> → "completed" in seconds; the real
+~3-hour run kept going as a detached pid).</p>
+<p><strong>Why it's nasty.</strong> A detached, untracked run silently finishes <em>or stalls</em> with no event;
+relying on a notification that never comes can hang the whole orchestration loop.</p>
+<p><strong>Fix.</strong> Two valid patterns: (a) run the <strong>plain</strong> long-running command under the
+background-capable tool and let the harness manage + notify; (b) if you intentionally
+detach with <code>nohup &amp;</code>, you <strong>must</strong> monitor via its log file + periodic polling — the
+harness will not signal completion or stalls. (This is also why the project polls in-flight
+background tasks on a cadence rather than trusting completion events.)</p>
+<h2 id="3-diagnostic-writers-must-never-target-the-committed-deliverable-paths">3. Diagnostic writers must never target the committed deliverable paths<a class="headerlink" href="#3-diagnostic-writers-must-never-target-the-committed-deliverable-paths" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> In <code>verifier/experiment.py</code>, the committed MVP deliverable is
+<code>runs/results.json</code> (must begin with <code>"project": "RSI Verifier MVP"</code>) + <code>runs/REPORT.md</code>,
+written legitimately by <code>emit_report()</code>. <strong>The trap:</strong> two different-looking module
+constants — <code>_RUNS_DIR</code> (line 23) and <code>_M_RUNS_DIR</code> (line 193) — <strong>both resolve to
+<code>&lt;root&gt;/runs</code>.</strong> So any diagnostic writer that drops a hardcoded <code>results.json</code> /
+<code>REPORT.md</code> into <code>_RUNS_DIR</code> <strong>silently overwrites the committed MVP report.</strong>
+<code>_emit_self_test_report()</code> did exactly this: <code>python -m verifier.experiment --self-test</code>
+<strong>destroyed the MVP report twice in one session</strong> (recovered via
+<code>git checkout -- runs/REPORT.md runs/results.json</code>).</p>
+<p><strong>Why it's nasty.</strong> The clobber is <strong>silent</strong> — same filenames, no error — and the
+self-test format <code>{"ok": true, "checks": [...]}</code> looks plausible, so the loss can go
+unnoticed until a diff or commit.</p>
+<p><strong>Fix.</strong> Route <strong>all</strong> non-deliverable output (self-test, diagnostics, scratch snapshots)
+to distinct <code>_</code>-prefixed paths under <code>runs/</code> (e.g. <code>runs/_self_test_report.{json,md}</code>),
+which are gitignored. Never let a diagnostic path equal a tracked deliverable path. Fixed
+@0104d73: <code>_emit_self_test_report()</code> now writes <code>runs/_self_test_report.{json,md}</code>; verify
+after any change by running <code>--self-test</code>, then confirming <code>runs/results.json</code> still starts
+with <code>"project": "RSI Verifier MVP"</code> and <code>git status</code> on both deliverables is clean.</p>
+<h2 id="4-bugs-found-only-by-running-not-by-unit-tests">4. Bugs found only by <em>running</em> — not by unit tests<a class="headerlink" href="#4-bugs-found-only-by-running-not-by-unit-tests" title="Permanent link">&para;</a></h2>
+<p>Four MVP defects were surfaced purely by running the loop end-to-end; none was caught by
+the (green) unit suite (<code>runs/REPORT.md</code>). They are catalogued in full on
+<a href="../mvp-bugs-found-by-running/">Four MVP Bugs Found Only by Running</a>; the throughline:
+<strong>execution-grounded verification finds defects static tests miss</strong> — the same thesis the
+verifier embodies, turned on its own harness. (cegis best-vs-last <code>3f1d3b7</code>; generator
+cp1252 decode <code>c71d866</code> = gotcha #1 above; mutation seed-rotation <code>f04db52</code>; oracle timeout
+<code>6f9e3c4</code>.)</p>
+<h2 id="5-mini_sql-order-by-canonicalization-is-order-sensitive-v4-fix">5. mini_sql ORDER BY canonicalization is order-sensitive (v4 fix)<a class="headerlink" href="#5-mini_sql-order-by-canonicalization-is-order-sensitive-v4-fix" title="Permanent link">&para;</a></h2>
+<p>Surfaced by the <a href="../v3-verdicts-hold-adversarial/">v3 adversarial re-check</a>:
+<code>mini_sql._canonical()</code> compares <code>ORDER BY</code> results <strong>order-sensitively</strong>, so tied sort
+keys can yield a <em>spurious</em> counterexample. Not the dominant v3 signal (per-round pass-rate
+gains confirm the CEs hit real bugs), but <strong>v4 should add a stable secondary sort
+(<code>repr(row)</code>) within ORDER BY tiers.</strong> Related cosmetic artifact: <code>results_claim2.json</code>'s
+<code>new_ces</code> field reports pre-dedup <em>attempts</em>, not unique additions — score unaffected, but
+the field understates accumulation saturation.</p>
+<h2 id="6-mutant-materialization-outside-scoped_tempdir-leaks-temp-dirs-read-only-files-defeat-ignore_errors">6. Mutant materialization outside <code>scoped_tempdir</code> leaks <code>%TEMP%</code> dirs (read-only files defeat <code>ignore_errors</code>)<a class="headerlink" href="#6-mutant-materialization-outside-scoped_tempdir-leaks-temp-dirs-read-only-files-defeat-ignore_errors" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> <code>materialize_mutant()</code> (<code>verifier/mutation.py</code>) creates each mutant
+under <code>tempfile.mkdtemp(prefix="mutant_")</code> with <strong>no <code>dir=</code></strong>, so without a scoped
+tempdir the dir lands directly in the process default temp (<code>%TEMP%</code>). The MVP
+self-test's mutation check <code>_c10</code> (<code>mutation:oracle_plus_properties_kills</code> in
+<code>verifier/experiment.py</code>) materialized 15 mutants with only a per-iteration
+<code>shutil.rmtree(..., ignore_errors=True)</code> for cleanup — so every
+<code>python -m verifier.experiment --self-test</code> run <strong>leaked exactly 15 <code>mutant_*</code> dirs</strong>
+into <code>%TEMP%</code>. The self-test was the <strong>last unscoped mutation path</strong>: the v3/v4/v5
+runners already wrapped their mutation work in <code>scoped_tempdir</code>
+(<code>runs/v{3,4,5}/_tmp</code>), but <code>_c10</code> predated the discipline.</p>
+<p><strong>Why it's nasty.</strong> It is <strong>silent and Windows-amplified.</strong> Mutant source files are
+copied <strong>read-only</strong>, so <code>shutil.rmtree(dir, ignore_errors=True)</code> fails with
+<code>WinError 5</code> (access denied) and — because <code>ignore_errors=True</code> swallows the error —
+leaves the dir behind with <strong>no trace in the output</strong>. The self-test still reports a
+clean <code>[verdict] PASS 10/10</code>, so the leak only surfaces as a slowly filling <code>%TEMP%</code>
+nobody is watching. A per-iteration <code>ignore_errors</code> cleanup <em>looks</em> like cleanup but
+is a no-op on exactly the files it must remove. Same class of leak that the
+<code>_tmpscope.py</code> docstring records at <strong>893 <code>%TEMP%</code> dirs</strong> in one session.</p>
+<p><strong>Fix.</strong> Wrap the whole mutation section in <code>scoped_tempdir(run_tmp)</code>
+(<code>verifier/_tmpscope.py</code>), with <code>run_tmp</code> under <code>runs/</code> so it is sweepable: it
+redirects <code>tempfile.tempdir</code> so every <code>mkdtemp</code> lands inside <code>run_tmp</code>, then sweeps
+the dir on exit with <code>rmtree_robust</code>, which clears the read-only bit
+(<code>os.chmod(..., S_IWRITE)</code>) and retries — the robust delete a plain
+<code>ignore_errors=True</code> rmtree cannot do. <code>_c10</code> now runs inside
+<code>with scoped_tempdir(os.path.join(_RUNS_DIR, "_tmp_self_test")):</code>; <strong>scoring logic is
+byte-identical</strong> (pure re-indent + wrapper). Verified @<code>6a82a6e</code> (merged to <code>master</code>):
+the <code>%TEMP%</code> <code>mutant_*</code> count is <strong>unchanged across a self-test run</strong> (<code>0 → 0</code>, was
+<code>+15</code>), <code>[verdict] PASS 10/10</code> is preserved, and the scope dir is swept (no residue).
+The general rule is already on <a href="../../components/core-types/">Core Types + Machine Safety</a>:
+<strong>any code that materializes mutants or snapshots CEGIS state runs under
+<code>scoped_tempdir</code></strong> — <code>_c10</code> was the concrete violator, and the self-test is the repeat
+offender for resource hygiene (cf. gotcha #3, deliverable paths).</p>
+<h2 id="7-kill-on-timeout-subprocess-differential-three-fixes-found-by-measuring-not-guessing">7. Kill-on-timeout subprocess differential — three fixes found by measuring, not guessing<a class="headerlink" href="#7-kill-on-timeout-subprocess-differential-three-fixes-found-by-measuring-not-guessing" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> v6 (<code>build/v6</code>, commit <code>0bef8e4</code>) introduced <code>_phi_stream_timeout</code>
+in <code>verifier/verdict.py</code> — a killable worker subprocess so that a per-input timeout counts
+as a violation ("timeout = violation"), fixing the v5 open-ended-<code>D</code> hang
+(<a href="../v5-no-timeout-open-ended-d/">v5 No-Timeout Limit on Open-Ended D</a>). Getting the
+subprocess differential <em>correct</em> required three non-obvious fixes, each found by measuring
+the broken behaviour rather than reasoning from first principles:</p>
+<p><strong>Fix 1 — READY handshake separates worker startup from the per-input timeout.</strong> Without
+it, the worker's startup cost — importing the task module and harvesting the input pool
+(≈13 s for csvnorm) — is charged against the <em>first input's</em> timeout, so the worker
+immediately appears to hang and <em>every</em> input is marked a violation. A reference-vs-itself
+smoke run produced <code>k=16</code> violations instead of <code>0</code>. The fix: the worker sends a <code>READY</code>
+sentinel on stdout after import + harvest; the parent only starts the per-input clock once
+it has received <code>READY</code>. Startup cost and per-input latency are now measured independently.</p>
+<p><strong>Fix 2 — Parent harvests inputs once → a <code>mkstemp</code> tempfile; every worker reads it.</strong>
+The original design re-harvested the input pool inside each worker (initial + any respawn).
+Re-harvesting on respawn breaks the equivalence guarantee: the respawn may draw a different
+shuffle, so its inputs no longer match the in-process path. Fix: the parent calls
+<code>_collect_pool</code> once, writes the result to a tempfile, and passes the path to every worker
+via the command line. Every worker (initial or respawned) reads the same tempfile — inputs
+are byte-identical to the in-process path and seed-stable across respawns. This is the
+soundness invariant the subprocess mode rests on.</p>
+<p><strong>Fix 3 — Cache <code>_collect_pool</code> in <code>verifier/search.py</code>.</strong> The csvnorm Hypothesis pool
+harvest is <strong>≈13 s at <code>cap=1024</code></strong> and <strong>≈111 s at <code>cap=8192</code></strong> <em>per call</em>. Without
+caching, every call to the subprocess differential (initial spawn + every respawn) paid the
+full harvest cost, making witness-scale runs intractable. The harvest is seed-independent
+— only the downstream shuffle uses the seed — so caching the pre-shuffle pool and seeding
+only the shuffle is behaviour-preserving. Validated by byte-comparing the caching vs
+non-caching paths on a fixed seed.</p>
+<p><strong>Load-bearing implementation details</strong> (all required for correctness):</p>
+<ul>
+<li>Spawn the worker with <code>python -u</code> (unbuffered stdout) so the <code>READY</code> sentinel is flushed
+  to the parent immediately rather than sitting in the 4 KB stdio buffer.</li>
+<li>Thread the <strong>original</strong> <code>task_id</code> across the subprocess boundary so the worker loads
+  exactly the same <code>TaskSpec</code> the parent would use in-process.</li>
+<li>The respawn-cap fallback fills every still-unanswered index with <code>phi=1</code> (violation) so
+  the stream is <strong>always exactly length <code>n</code></strong> — the calibration arithmetic assumes a
+  complete sample.</li>
+<li>Every worker subprocess is <code>kill()</code>-then-<code>wait()</code>-reaped on exit or timeout; no zombie
+  workers are left behind.</li>
+</ul>
+<p><strong>Why it's nasty.</strong> The three bugs are <em>independent</em> and each surfaces only under a
+specific condition (long startup, respawned worker, large <code>cap</code>), so they can lurk past a
+quick smoke test. The reference-vs-itself check (<code>k=16</code> instead of <code>0</code>) is the key
+diagnostic — any subprocess mode that does not satisfy <code>k≈0</code> on a correct reference is
+broken.</p>
+<p><strong>Fix summary.</strong> All three are in <code>verifier/verdict.py:_phi_stream_timeout</code> and
+<code>verifier/search.py:_collect_pool</code>, commit <code>0bef8e4</code>. The cached harvest is the performance
+fix; the READY handshake and tempfile sharing are the soundness fixes.</p>
+<h2 id="lessons">Lessons<a class="headerlink" href="#lessons" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Windows + LLM-CLI subprocess = force UTF-8.</strong> This single class of bug (encoding,
+  detached background, locale) accounts for most of the lost time; treat them as a
+  checklist before any new harness command.</li>
+<li><strong>Deliverable paths are sacred.</strong> Any new diagnostic/snapshot writer gets a <code>_</code>-prefixed,
+  gitignored path — assume two constants secretly resolve to the same directory until
+  proven otherwise.</li>
+<li><strong>Run the real loop.</strong> Every gotcha here (and the four MVP bugs) was invisible to a green
+  unit suite and only appeared when the actual end-to-end run executed — which is the
+  project's own build-and-verify doctrine applied to its tooling.</li>
+<li><strong>Mutant materialization is unsafe without a swept scope.</strong> <code>scoped_tempdir</code> +
+  <code>rmtree_robust</code> is the only cleanup that survives Windows read-only mutant files; a
+  per-iteration <code>ignore_errors=True</code> rmtree is a silent no-op on them. Every
+  mutation/CEGIS entrypoint gets the wrapper — and the check is mechanical: the
+  <code>%TEMP%</code> <code>mutant_*</code> count must be unchanged before vs. after a run.</li>
+<li><strong>Subprocess differentials: measure before trusting, not after.</strong> Three independent
+  correctness bugs (startup-charged-as-timeout, respawn re-harvest, uncached pool) were
+  each invisible to a quick local test and only named by running a reference-vs-itself
+  check (<code>k=16</code> instead of <code>0</code>). For any new subprocess mode: run it against a known-correct
+  reference first and verify <code>k≈0</code> before treating the mode as valid.</li>
+</ul>
+<h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../mvp-bugs-found-by-running/">Four MVP Bugs Found Only by Running</a> — the full defect catalogue (gotcha #4).</li>
+<li><a href="../v3-verdicts-hold-adversarial/">v3 Verdicts Hold Under Adversarial Re-Check</a> — source of gotcha #5 (ORDER BY) and the <code>new_ces</code> artifact.</li>
+<li><a href="../v3-claim2-flat-null/">v3 Claim-2 (RSI Real) Flat/Negative</a> — where the <code>new_ces</code> cosmetic bug lives.</li>
+<li><a href="../../components/reference-generator/">Reference Generator (zero-LLM twin)</a> — the <code>claude -p</code> subprocess driver (gotcha #1).</li>
+<li><a href="../../components/experiment-harnesses/">Experiment Harnesses (MVP–v4)</a> — <code>experiment.py</code> and the deliverable-path constants (gotcha #3) and background-run launching (gotcha #2).</li>
+<li><a href="../../concepts/execution-grounding/">Execution Grounding</a> — the "run it to find the bug" thesis these gotchas illustrate.</li>
+<li><a href="../../components/mutation-engine/">Mutation Engine + Equivalent-Mutant Filter</a> — <code>materialize_mutant()</code> → <code>tempfile.mkdtemp(prefix="mutant_")</code> (gotcha #6).</li>
+<li><a href="../../components/core-types/">Core Types + Machine Safety</a> — <code>scoped_tempdir</code> / <code>rmtree_robust</code>, the run-scoped tempdir discipline gotcha #6 enforces.</li>
+<li><a href="../../components/calibrated-verdict/">Calibrated Verdict</a> — <code>_phi_stream_timeout</code> + <code>_collect_pool</code>, the subprocess differential gotcha #7 concerns.</li>
+<li><a href="../v5-no-timeout-open-ended-d/">v5 No-Timeout Limit on Open-Ended D</a> — the v5 limitation that motivated gotcha #7.</li>
+</ul>
+<h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>C:/Users/Admin/.claude/projects/.../memory/windows-subprocess-utf8.md</code> — gotcha #1 (cp1252 decode, fix <code>encoding="utf-8", errors="replace"</code>).</li>
+<li><code>C:/Users/Admin/.claude/projects/.../memory/harness-background-nohup-gotcha.md</code> — gotcha #2 (detached background tracking).</li>
+<li><code>C:/Users/Admin/.claude/projects/.../memory/verifier-deliverable-path-hygiene.md</code> — gotcha #3 (<code>_RUNS_DIR</code> / <code>_M_RUNS_DIR</code> collision, fix @0104d73).</li>
+<li><code>runs/REPORT.md</code> — gotcha #4 (the four defects found only by running) and gotcha #1's MVP commit (<code>c71d866</code>).</li>
+<li><code>runs/v3/REPORT.md</code> — gotcha #5 (ORDER BY canonicalization weakness; <code>new_ces</code> artifact).</li>
+<li><code>verifier/mutation.py</code> (<code>materialize_mutant</code>) + <code>verifier/_tmpscope.py</code> (<code>scoped_tempdir</code>, <code>rmtree_robust</code>, the 893-dir note) + <code>verifier/experiment.py</code> (<code>self_test()</code> <code>_c10</code>), fixed @<code>6a82a6e</code> (merged to <code>master</code> @<code>f2524c2</code>) — gotcha #6 (the <code>mutant_*</code> <code>%TEMP%</code> leak and its scoped-tempdir fix).</li>
+<li><code>C:/Users/Admin/.claude/projects/.../memory/verifier-scoped-tempdir-machine-safety.md</code> — gotcha #6 (the machine-safety invariant: every mutant-materializing entrypoint runs under <code>scoped_tempdir</code>).</li>
+<li><code>verifier/verdict.py:_phi_stream_timeout</code> + <code>verifier/search.py:_collect_pool</code>, commit <code>0bef8e4</code> — gotcha #7 (kill-on-timeout subprocess differential: READY handshake, tempfile harvest, cached pool).</li>
+<li><code>C:/Users/Admin/.claude/projects/.../memory/v6-timeout-executor-lessons.md</code> — gotcha #7 (the three measured fixes and the ≈13 s / ≈111 s harvest timings).</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../bird-gold-sql-noise/" class="md-footer__link md-footer__link--prev" aria-label="Previous: BIRD Gold-SQL Noise">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                BIRD Gold-SQL Noise
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../tags/" class="md-footer__link md-footer__link--next" aria-label="Next: Tags">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Tags
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Arne Van Den Abbeele
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.tooltips", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
