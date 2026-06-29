@@ -125,4 +125,5 @@ seed it is fully deterministic.
 - **Findings:** [v4 Directed-vs-Passive Smoke Null](../findings/v4-ab-smoke-null.md) ·
   [v3 Root Cause: The Verifier Is Passive](../findings/v3-root-cause-passive.md) ·
   [v3 Gate-0 Survivor Diagnostic](../findings/v3-survivor-diagnostic.md) ·
+  [Cross-mutant CE-replay — NULL](../findings/v6-ce-replay-null.md) ·
   [Engineering Gotchas](../findings/engineering-gotchas.md)

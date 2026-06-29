@@ -40,7 +40,7 @@ This broke the project's recurring [flat-aggregate wall](../findings/v5-calibrat
 - Concepts: [Binary vs Graded Verdict](verdict-binary-vs-graded.md) · [RSI on the Verifier](rsi-on-the-verifier.md) · [Different-Machine Leverage](different-machine-leverage.md) · [Mutation Score as Fitness](mutation-score-fitness.md) · [Passive vs Active Search](passive-vs-active-search.md) · [The Equivalent-Mutant Problem](equivalent-mutant-problem.md)
 - Components: [Calibrated Verdict (confidence + verdict + gate)](../components/calibrated-verdict.md) · [Active Discovery Search](../components/active-discovery-search.md) · [Falsifier (multi-rung)](../components/falsifier.md)
 - Decisions: [v5: Calibrated Non-Binary Verdict (SMC)](../decisions/v5-calibrated-verdict.md) · [Quantum: Keep Binary, Add Graded](../decisions/quantum-keep-binary-add-graded.md) · [JEPA / World-Model: Framing Kept, Net Parked](../decisions/jepa-world-model-parked.md)
-- Findings: [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](../findings/v5-calibrated-verdict-breaks-wall.md) · [v5 No-Timeout Limit on Open-Ended D](../findings/v5-no-timeout-open-ended-d.md)
+- Findings: [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](../findings/v5-calibrated-verdict-breaks-wall.md) · [v5 No-Timeout Limit on Open-Ended D](../findings/v5-no-timeout-open-ended-d.md) · [csvnorm open-ended-D witness — Brier, not AUC](../findings/v6-csvnorm-witness-brier.md)
 
 ## Sources
 

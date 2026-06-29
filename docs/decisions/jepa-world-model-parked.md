@@ -50,6 +50,6 @@ First experiment: the un-ceilinged **csvnorm smoothness witness** (after the [ti
 
 ## Related
 
-- Decisions: [v5: Calibrated Non-Binary Verdict (SMC)](v5-calibrated-verdict.md) · [Refuted v4 Angles](refuted-v4-angles.md) · [Quantum: Keep Binary, Add Graded](quantum-keep-binary-add-graded.md) · [The Verifier Never Calls an LLM](verifier-never-calls-llm.md) · [Defer SMT / Spec-Mining / LLM-Judge](defer-formal-specmining-llmjudge.md)
+- Decisions: [v5: Calibrated Non-Binary Verdict (SMC)](v5-calibrated-verdict.md) · [v6 — Deepen the Calibrated Verdict](v6-deepen-calibrated-verdict.md) · [Refuted v4 Angles](refuted-v4-angles.md) · [Quantum: Keep Binary, Add Graded](quantum-keep-binary-add-graded.md) · [The Verifier Never Calls an LLM](verifier-never-calls-llm.md) · [Defer SMT / Spec-Mining / LLM-Judge](defer-formal-specmining-llmjudge.md)
 - Concepts: [Calibrated Confidence Verdict (SMC)](../concepts/calibrated-confidence-verdict.md) · [Different-Machine Leverage](../concepts/different-machine-leverage.md) · [Binary vs Graded Verdict](../concepts/verdict-binary-vs-graded.md) · [Watchdog / Terminal Verifier Vision](../concepts/watchdog-terminal-verifier-vision.md)
 - Findings: [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](../findings/v5-calibrated-verdict-breaks-wall.md)

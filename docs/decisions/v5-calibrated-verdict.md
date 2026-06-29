@@ -48,7 +48,7 @@ Build a **calibrated, non-binary, execution-grounded verdict**: a Bayesian Beta-
 
 ## Related
 
-- Decisions: [v4: Pivot to Active Search](pivot-to-active-search-v4.md) · [Quantum: Keep Binary, Add Graded](quantum-keep-binary-add-graded.md) · [JEPA / World-Model: Framing Kept, Net Parked](jepa-world-model-parked.md) · [Watchdog Layer Deferred to v5+](watchdog-layer-deferred.md) · [Two Falsifiable Success Criteria](two-falsifiable-success-criteria.md)
+- Decisions: [v4: Pivot to Active Search](pivot-to-active-search-v4.md) · [v6 — Deepen the Calibrated Verdict](v6-deepen-calibrated-verdict.md) · [Quantum: Keep Binary, Add Graded](quantum-keep-binary-add-graded.md) · [JEPA / World-Model: Framing Kept, Net Parked](jepa-world-model-parked.md) · [Watchdog Layer Deferred to v5+](watchdog-layer-deferred.md) · [Two Falsifiable Success Criteria](two-falsifiable-success-criteria.md)
 - Concepts: [Calibrated Confidence Verdict (SMC)](../concepts/calibrated-confidence-verdict.md) · [Binary vs Graded Verdict](../concepts/verdict-binary-vs-graded.md) · [RSI on the Verifier](../concepts/rsi-on-the-verifier.md)
 - Components: [Calibrated Verdict (confidence + verdict + gate)](../components/calibrated-verdict.md)
 - Findings: [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](../findings/v5-calibrated-verdict-breaks-wall.md) · [v4 Directed-vs-Passive Smoke Null](../findings/v4-ab-smoke-null.md)

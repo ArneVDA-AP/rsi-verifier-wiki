@@ -110,6 +110,7 @@ Significant architectural / empirical decisions, each with a Status field.
 | [Quantum: Keep Binary, Add Graded](decisions/quantum-keep-binary-add-graded.md) | Rejected (quantum) / Adopted-direction (classical graded) |
 | [v5: Calibrated Non-Binary Verdict (SMC)](decisions/v5-calibrated-verdict.md) | Shipped |
 | [JEPA / World-Model: Framing Kept, Net Parked](decisions/jepa-world-model-parked.md) | Decided (framing kept, learned net parked) |
+| [v6 — Deepen the Calibrated Verdict](decisions/v6-deepen-calibrated-verdict.md) | Deepen v5 — possibility/necessity pair + first-class ABSTAIN + CE-replay + kill-on-timeout differential; not a learned net; v7 = GO generator-in-the-loop. |
 
 ### Findings
 
@@ -134,6 +135,8 @@ Notable empirical results, insights, and recurring gotchas.
 | [v4 Directed-vs-Passive Smoke Null](findings/v4-ab-smoke-null.md) | Result (smoke — wiring-validation) |
 | [v5 Calibrated Verdict Breaks the Flat-Aggregate Wall](findings/v5-calibrated-verdict-breaks-wall.md) | Result (positive — headline) |
 | [v5 No-Timeout Limit on Open-Ended D](findings/v5-no-timeout-open-ended-d.md) | Limitation |
+| [csvnorm open-ended-D witness — Brier, not AUC](findings/v6-csvnorm-witness-brier.md) | csvnorm open-ended-D witness: now runnable (kill-on-timeout); budget-response by Brier (35×), AUC inconclusive-by-construction on a bimodal mutant population. |
+| [Cross-mutant CE-replay — NULL](findings/v6-ce-replay-null.md) | Cross-mutant CE-replay A/B = NULL (0 transfer); confirms v4 mutant-specificity. |
 | [BIRD Gold-SQL Noise](findings/bird-gold-sql-noise.md) | Blocker |
 | [Engineering Gotchas](findings/engineering-gotchas.md) | Gotcha |
 
@@ -197,6 +200,8 @@ and is still in-flight.
 
 ## Ingest log
 
+**2026-06-23 — v6 integrated.**  Deepened the calibrated verdict: 1 decision ([v6 deepen](decisions/v6-deepen-calibrated-verdict.md)), 2 findings ([csvnorm Brier-witness](findings/v6-csvnorm-witness-brier.md), [CE-replay NULL](findings/v6-ce-replay-null.md)); updated [Calibrated Verdict](components/calibrated-verdict.md) (kill-on-timeout differential + possibility/necessity + first-class ABSTAIN), [Binary vs Graded Verdict](concepts/verdict-binary-vs-graded.md) (abstention now shipped), [v5 no-timeout limit](findings/v5-no-timeout-open-ended-d.md) (resolved), + engineering-gotchas #7. The open-ended-D witness is now runnable; budget-response is witnessed by Brier (35×), AUC is inconclusive-by-construction on bimodal mutant populations; CE-replay A/B = NULL (confirms v4 mutant-specificity). 87 pages total.
+
 **2026-06-23 — v5 integrated.** Added the calibrated non-binary verdict (SMC): 1 component
 ([Calibrated Verdict](components/calibrated-verdict.md)), 1 concept
 ([Calibrated Confidence Verdict](concepts/calibrated-confidence-verdict.md)), 2 decisions
@@ -205,7 +210,7 @@ and is still in-flight.
 [no-timeout limit](findings/v5-no-timeout-open-ended-d.md)); updated
 [Binary vs Graded Verdict](concepts/verdict-binary-vs-graded.md) — the recommended graded verdict is
 now **shipped**. `master` merged `build/v5`; the flat-aggregate wall is broken (gate PASS; AUC
-0.985→1.0). 84 pages total.
+0.985→1.0). 87 pages total.
 
 **2026-06-22 — corpus ingested, wiki integrated.**
 

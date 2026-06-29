@@ -6,9 +6,20 @@ tags: [v5, csvnorm, timeout, machine-safety, limitation, finding]
 # v5 No-Timeout Limit on Open-Ended D
 
 **Component:** [Calibrated Verdict](../components/calibrated-verdict.md) · [Experiment Harnesses](../components/experiment-harnesses.md)
-**Severity:** Limitation (open — v6 hardening)
+**Severity:** Limitation (resolved in v6)
 
-!!! warning "A hang, surfaced and documented — not papered over"
+!!! success "Resolved in v6"
+    The v5 no-timeout limitation is **fixed** in v6 (`build/v6`, commit `0bef8e4`). The
+    differential now runs through `_phi_stream_timeout` — a killable worker subprocess; a
+    per-input timeout counts as a violation ("timeout = violation"), so a looping mutant
+    no longer hangs the harness. The three engineering fixes that made this work (READY
+    handshake, single tempfile harvest, cached `_collect_pool`) are documented in the
+    kill-on-timeout entry in
+    [Engineering Gotchas](engineering-gotchas.md). The csvnorm open-ended-`D` witness
+    run completed in v6; results are in
+    [v6 csvnorm Witness — Brier on Open-Ended D](v6-csvnorm-witness-brier.md).
+
+!!! warning "A hang, surfaced and documented — not papered over (historical v5 account below)"
     The open-ended-`D` run did not complete: a pathological mutant infinite-loops the in-process
     differential, and there is no per-call timeout. Caught by a stall watchdog and killed; the
     fix is a v6 hardening.

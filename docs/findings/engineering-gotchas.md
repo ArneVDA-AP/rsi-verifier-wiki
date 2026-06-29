@@ -130,6 +130,62 @@ The general rule is already on [Core Types + Machine Safety](../components/core-
 `scoped_tempdir`** — `_c10` was the concrete violator, and the self-test is the repeat
 offender for resource hygiene (cf. gotcha #3, deliverable paths).
 
+## 7. Kill-on-timeout subprocess differential — three fixes found by measuring, not guessing
+
+**What happened.** v6 (`build/v6`, commit `0bef8e4`) introduced `_phi_stream_timeout`
+in `verifier/verdict.py` — a killable worker subprocess so that a per-input timeout counts
+as a violation ("timeout = violation"), fixing the v5 open-ended-`D` hang
+([v5 No-Timeout Limit on Open-Ended D](v5-no-timeout-open-ended-d.md)). Getting the
+subprocess differential *correct* required three non-obvious fixes, each found by measuring
+the broken behaviour rather than reasoning from first principles:
+
+**Fix 1 — READY handshake separates worker startup from the per-input timeout.** Without
+it, the worker's startup cost — importing the task module and harvesting the input pool
+(≈13 s for csvnorm) — is charged against the *first input's* timeout, so the worker
+immediately appears to hang and *every* input is marked a violation. A reference-vs-itself
+smoke run produced `k=16` violations instead of `0`. The fix: the worker sends a `READY`
+sentinel on stdout after import + harvest; the parent only starts the per-input clock once
+it has received `READY`. Startup cost and per-input latency are now measured independently.
+
+**Fix 2 — Parent harvests inputs once → a `mkstemp` tempfile; every worker reads it.**
+The original design re-harvested the input pool inside each worker (initial + any respawn).
+Re-harvesting on respawn breaks the equivalence guarantee: the respawn may draw a different
+shuffle, so its inputs no longer match the in-process path. Fix: the parent calls
+`_collect_pool` once, writes the result to a tempfile, and passes the path to every worker
+via the command line. Every worker (initial or respawned) reads the same tempfile — inputs
+are byte-identical to the in-process path and seed-stable across respawns. This is the
+soundness invariant the subprocess mode rests on.
+
+**Fix 3 — Cache `_collect_pool` in `verifier/search.py`.** The csvnorm Hypothesis pool
+harvest is **≈13 s at `cap=1024`** and **≈111 s at `cap=8192`** *per call*. Without
+caching, every call to the subprocess differential (initial spawn + every respawn) paid the
+full harvest cost, making witness-scale runs intractable. The harvest is seed-independent
+— only the downstream shuffle uses the seed — so caching the pre-shuffle pool and seeding
+only the shuffle is behaviour-preserving. Validated by byte-comparing the caching vs
+non-caching paths on a fixed seed.
+
+**Load-bearing implementation details** (all required for correctness):
+
+- Spawn the worker with `python -u` (unbuffered stdout) so the `READY` sentinel is flushed
+  to the parent immediately rather than sitting in the 4 KB stdio buffer.
+- Thread the **original** `task_id` across the subprocess boundary so the worker loads
+  exactly the same `TaskSpec` the parent would use in-process.
+- The respawn-cap fallback fills every still-unanswered index with `phi=1` (violation) so
+  the stream is **always exactly length `n`** — the calibration arithmetic assumes a
+  complete sample.
+- Every worker subprocess is `kill()`-then-`wait()`-reaped on exit or timeout; no zombie
+  workers are left behind.
+
+**Why it's nasty.** The three bugs are *independent* and each surfaces only under a
+specific condition (long startup, respawned worker, large `cap`), so they can lurk past a
+quick smoke test. The reference-vs-itself check (`k=16` instead of `0`) is the key
+diagnostic — any subprocess mode that does not satisfy `k≈0` on a correct reference is
+broken.
+
+**Fix summary.** All three are in `verifier/verdict.py:_phi_stream_timeout` and
+`verifier/search.py:_collect_pool`, commit `0bef8e4`. The cached harvest is the performance
+fix; the READY handshake and tempfile sharing are the soundness fixes.
+
 ## Lessons
 
 - **Windows + LLM-CLI subprocess = force UTF-8.** This single class of bug (encoding,
@@ -146,6 +202,11 @@ offender for resource hygiene (cf. gotcha #3, deliverable paths).
   per-iteration `ignore_errors=True` rmtree is a silent no-op on them. Every
   mutation/CEGIS entrypoint gets the wrapper — and the check is mechanical: the
   `%TEMP%` `mutant_*` count must be unchanged before vs. after a run.
+- **Subprocess differentials: measure before trusting, not after.** Three independent
+  correctness bugs (startup-charged-as-timeout, respawn re-harvest, uncached pool) were
+  each invisible to a quick local test and only named by running a reference-vs-itself
+  check (`k=16` instead of `0`). For any new subprocess mode: run it against a known-correct
+  reference first and verify `k≈0` before treating the mode as valid.
 
 ## Related
 
@@ -157,6 +218,8 @@ offender for resource hygiene (cf. gotcha #3, deliverable paths).
 - [Execution Grounding](../concepts/execution-grounding.md) — the "run it to find the bug" thesis these gotchas illustrate.
 - [Mutation Engine + Equivalent-Mutant Filter](../components/mutation-engine.md) — `materialize_mutant()` → `tempfile.mkdtemp(prefix="mutant_")` (gotcha #6).
 - [Core Types + Machine Safety](../components/core-types.md) — `scoped_tempdir` / `rmtree_robust`, the run-scoped tempdir discipline gotcha #6 enforces.
+- [Calibrated Verdict](../components/calibrated-verdict.md) — `_phi_stream_timeout` + `_collect_pool`, the subprocess differential gotcha #7 concerns.
+- [v5 No-Timeout Limit on Open-Ended D](v5-no-timeout-open-ended-d.md) — the v5 limitation that motivated gotcha #7.
 
 ## Sources
 
@@ -167,3 +230,5 @@ offender for resource hygiene (cf. gotcha #3, deliverable paths).
 - `runs/v3/REPORT.md` — gotcha #5 (ORDER BY canonicalization weakness; `new_ces` artifact).
 - `verifier/mutation.py` (`materialize_mutant`) + `verifier/_tmpscope.py` (`scoped_tempdir`, `rmtree_robust`, the 893-dir note) + `verifier/experiment.py` (`self_test()` `_c10`), fixed @`6a82a6e` (merged to `master` @`f2524c2`) — gotcha #6 (the `mutant_*` `%TEMP%` leak and its scoped-tempdir fix).
 - `C:/Users/Admin/.claude/projects/.../memory/verifier-scoped-tempdir-machine-safety.md` — gotcha #6 (the machine-safety invariant: every mutant-materializing entrypoint runs under `scoped_tempdir`).
+- `verifier/verdict.py:_phi_stream_timeout` + `verifier/search.py:_collect_pool`, commit `0bef8e4` — gotcha #7 (kill-on-timeout subprocess differential: READY handshake, tempfile harvest, cached pool).
+- `C:/Users/Admin/.claude/projects/.../memory/v6-timeout-executor-lessons.md` — gotcha #7 (the three measured fixes and the ≈13 s / ≈111 s harvest timings).

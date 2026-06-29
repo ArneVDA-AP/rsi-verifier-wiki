@@ -38,6 +38,16 @@ The verifier can never exhaustively check an infinite input space, so "I searche
 !!! success "Realized in v5 — the graded verdict now exists"
     Item 3 was the research's **recommendation**; **v5 built it** — see [Calibrated Confidence Verdict (SMC)](calibrated-confidence-verdict.md) and [v5: Calibrated Non-Binary Verdict (SMC)](../decisions/v5-calibrated-verdict.md). The shipped verdict is a Bayesian Beta-Binomial `conf_correct` + a **Clopper–Pearson** *guaranteed* upper bound + a Wald SPRT — a calibrated graded confidence over execution outcomes. (Notably it ended up frequentist-Clopper–Pearson rather than conformal, which sidesteps conformal's exchangeability caveat.) It is **calibrated** (gate PASS, coverage 0.971) and **discriminative** (AUC 0.985→1.0) where the binary mutation-score had been flat — [v5 breaks the flat-aggregate wall](../findings/v5-calibrated-verdict-breaks-wall.md). The two hard claims (binary atomic verdict; Grover refuted) still stand. Remaining honest caveat: the verdict is **relative to the input distribution `D`**, not a worst-case per-input proof — a true necessity certificate needs formal methods ([JEPA / World-Model: Framing Kept, Net Parked](../decisions/jepa-world-model-parked.md)).
 
+!!! success "Deepened in v6 — abstention is now first-class; verdict carries a possibility/necessity envelope"
+    The **Abstention** outcome — previously noted as a classical direction ("Chow / selective prediction") — is now **implemented as a first-class `ABSTAIN` label** in `verifier/verdict.py` (v6, `build/v6`): if the Wald SPRT budget is exhausted without crossing either boundary, the verdict is `ABSTAIN` rather than being silently collapsed into a decided verdict. This is the direct analogue of the "inconclusive — keep searching" outcome the research named.
+
+    The graded verdict now also carries a **possibility / necessity dual envelope** derived from the Clopper–Pearson interval:
+    - `possibility = 1 − cp_lower` — optimistic ceiling on correctness under `D`.
+    - `necessity = 1 − cp_upper` — guaranteed floor on correctness under `D`.
+    - `residual_width = cp_upper − cp_lower` — the remaining epistemic gap; narrows as budget grows.
+
+    See [v6: Deepen Calibrated Verdict](../decisions/v6-deepen-calibrated-verdict.md) for the decision record.
+
 ## Where it appears in the stack
 
 - The binary atomic verdict is what every rung of the [Falsifier](../components/falsifier.md) emits and what the [Counterexample Accumulator](../components/counterexample-accumulator.md) banks.
@@ -57,6 +67,6 @@ The verifier can never exhaustively check an infinite input space, so "I searche
 ## Related
 
 - Concepts: [Different-Machine Leverage](different-machine-leverage.md) · [Execution Grounding](execution-grounding.md) · [Mutation Score as Fitness](mutation-score-fitness.md) · [Coverage Anti-Gaming](coverage-anti-gaming.md) · [Passive vs Active Search](passive-vs-active-search.md) · [RSI on the Verifier](rsi-on-the-verifier.md)
-- Decisions: [Quantum: Keep Binary, Add Graded](../decisions/quantum-keep-binary-add-graded.md) · [Defer SMT / Spec-Mining / LLM-Judge](../decisions/defer-formal-specmining-llmjudge.md) · [Invariant: The Verifier Never Calls an LLM](../decisions/verifier-never-calls-llm.md) · [Refuted v4 Angles](../decisions/refuted-v4-angles.md)
+- Decisions: [Quantum: Keep Binary, Add Graded](../decisions/quantum-keep-binary-add-graded.md) · [Defer SMT / Spec-Mining / LLM-Judge](../decisions/defer-formal-specmining-llmjudge.md) · [Invariant: The Verifier Never Calls an LLM](../decisions/verifier-never-calls-llm.md) · [Refuted v4 Angles](../decisions/refuted-v4-angles.md) · [v6: Deepen Calibrated Verdict](../decisions/v6-deepen-calibrated-verdict.md)
 - Components: [Falsifier (multi-rung)](../components/falsifier.md) · [CEGIS Loop](../components/cegis-loop.md) · [Active Discovery Search](../components/active-discovery-search.md)
 - Findings: [MVP M2 Held-Out Trajectory Flat](../findings/mvp-m2-flat-saturation.md) · [v3 Claim-2 Flat/Negative](../findings/v3-claim2-flat-null.md)

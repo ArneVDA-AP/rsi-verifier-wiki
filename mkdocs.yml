@@ -127,6 +127,7 @@ nav:
     - decisions/quantum-keep-binary-add-graded.md
     - decisions/v5-calibrated-verdict.md
     - decisions/jepa-world-model-parked.md
+    - decisions/v6-deepen-calibrated-verdict.md
   - Findings:
     - findings/mvp-m2-flat-saturation.md
     - findings/mvp-claim2-static-rung.md
@@ -145,6 +146,8 @@ nav:
     - findings/v4-ab-smoke-null.md
     - findings/v5-calibrated-verdict-breaks-wall.md
     - findings/v5-no-timeout-open-ended-d.md
+    - findings/v6-csvnorm-witness-brier.md
+    - findings/v6-ce-replay-null.md
     - findings/bird-gold-sql-noise.md
     - findings/engineering-gotchas.md
   - Tags: tags.md
