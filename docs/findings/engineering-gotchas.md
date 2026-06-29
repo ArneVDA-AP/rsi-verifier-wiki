@@ -186,6 +186,32 @@ broken.
 `verifier/search.py:_collect_pool`, commit `0bef8e4`. The cached harvest is the performance
 fix; the READY handshake and tempfile sharing are the soundness fixes.
 
+## 8. Headroom probe with no per-task timeout hangs for hours; never gate a launch on a process-drain
+
+**What happened.** `scripts/haiku_headroom_probe.py` (the Haiku best-of-K EvalPlus headroom probe)
+had **no per-task wall-clock timeout**. On 2026-06-29 a single HumanEval+ task wedged a worker
+indefinitely — a crashed-session probe hung **~11.5 h**, and a parallel `--workers 5` resume hung on
+task 65/66 for **~3.5 h** (a normal best-of-8 is ~4 min). Nine orphaned `python` processes had to be
+killed to recover; the final tally (0/65 in-band) was unaffected, but the downstream BigCodeBench
+smoke — chained to launch *after* the probe drained — **never started**, because the chain waited on
+an `until [ procs == 0 ]` loop that the hung workers kept from ever reaching zero.
+
+**Why it's nasty.** Two compounding traps: (a) an unbounded per-task probe turns one pathological
+generation (an infinite-loop candidate hitting an oracle with no timeout) into a multi-hour *silent*
+hang; (b) gating a downstream background launch on an "all python drained" condition means orphans
+or hangs block it **forever** — the dependent job looks "still waiting" when it will never run.
+
+**Fix.** (1) Per-task wall-clock timeout that *kills* the wedged child — committed as `--task-timeout`
+(default 600 s) on `haiku_headroom_probe.py` via a Windows-safe `ProcessPoolExecutor.future.result(timeout=)`
++ process termination (POSIX `signal.alarm` does not exist on Windows); a timed-out task is recorded as
+an error and **not** written to disk, so a resumable re-run retries it (12 hermetic tests, commit
+`40179bb`). (2) Never chain a launch on a process-drain loop — launch the downstream job **directly**
+as a tracked background process and use a **capped** watcher (`until [ -f result ] || [ $i -ge N ]`) so
+a stall surfaces a warning instead of waiting silently. (3) When background tasks "run a long time,"
+first list `python.exe` with age + command line — age ≫ expected per-task time ⇒ wedged ⇒ kill by pid.
+`scripts/evoeval_headroom_probe.py` applies the lesson: each candidate is scored in a timeout-bounded
+**subprocess**, so a runaway generation cannot hang the host.
+
 ## Lessons
 
 - **Windows + LLM-CLI subprocess = force UTF-8.** This single class of bug (encoding,

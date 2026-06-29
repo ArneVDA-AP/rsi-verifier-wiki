@@ -111,6 +111,7 @@ Significant architectural / empirical decisions, each with a Status field.
 | [v5: Calibrated Non-Binary Verdict (SMC)](decisions/v5-calibrated-verdict.md) | Shipped |
 | [JEPA / World-Model: Framing Kept, Net Parked](decisions/jepa-world-model-parked.md) | Decided (framing kept, learned net parked) |
 | [v6 — Deepen the Calibrated Verdict](decisions/v6-deepen-calibrated-verdict.md) | Deepen v5 — possibility/necessity pair + first-class ABSTAIN + CE-replay + kill-on-timeout differential; not a learned net; v7 = GO generator-in-the-loop. |
+| [v7 — Generator-in-the-Loop RSI](decisions/v7-generator-in-the-loop-rsi.md) | The real generator-in-the-loop experiment (A0/A1/A2 + ablations); Haiku-4.5 primary (rev.3); Phase B built, Phase C pending. IN PROGRESS. |
 
 ### Findings
 
@@ -138,6 +139,7 @@ Notable empirical results, insights, and recurring gotchas.
 | [csvnorm open-ended-D witness — Brier, not AUC](findings/v6-csvnorm-witness-brier.md) | csvnorm open-ended-D witness: now runnable (kill-on-timeout); budget-response by Brier (35×), AUC inconclusive-by-construction on a bimodal mutant population. |
 | [Cross-mutant CE-replay — NULL](findings/v6-ce-replay-null.md) | Cross-mutant CE-replay A/B = NULL (0 transfer); confirms v4 mutant-specificity. |
 | [BIRD Gold-SQL Noise](findings/bird-gold-sql-noise.md) | Blocker |
+| [V7 Benchmark Selection — Headroom + Differential Fit](findings/v7-benchmark-selection.md) | Insight (methodology, v7 in-flight) |
 | [Engineering Gotchas](findings/engineering-gotchas.md) | Gotcha |
 
 ### Architecture
