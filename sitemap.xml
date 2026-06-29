@@ -257,6 +257,10 @@
          <lastmod>2026-06-29</lastmod>
     </url>
     <url>
+         <loc>https://arnevda-ap.github.io/rsi-verifier-wiki/decisions/v7-generator-in-the-loop-rsi/</loc>
+         <lastmod>2026-06-29</lastmod>
+    </url>
+    <url>
          <loc>https://arnevda-ap.github.io/rsi-verifier-wiki/decisions/verifier-never-calls-llm/</loc>
          <lastmod>2026-06-29</lastmod>
     </url>
@@ -346,6 +350,10 @@
     </url>
     <url>
          <loc>https://arnevda-ap.github.io/rsi-verifier-wiki/findings/v6-csvnorm-witness-brier/</loc>
+         <lastmod>2026-06-29</lastmod>
+    </url>
+    <url>
+         <loc>https://arnevda-ap.github.io/rsi-verifier-wiki/findings/v7-benchmark-selection/</loc>
          <lastmod>2026-06-29</lastmod>
     </url>
 </urlset>

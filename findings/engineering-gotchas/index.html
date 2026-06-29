@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://arnevda-ap.github.io/rsi-verifier-wiki/findings/engineering-gotchas/">
       
       
-        <link rel="prev" href="../bird-gold-sql-noise/">
+        <link rel="prev" href="../v7-benchmark-selection/">
       
       
         <link rel="next" href="../../tags/">
@@ -1608,6 +1608,8 @@
       
         
       
+        
+      
     
     
     
@@ -2353,6 +2355,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/v7-generator-in-the-loop-rsi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v7 — Generator-in-the-Loop RSI with Calibrated Verdict (IN PROGRESS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2370,6 +2400,8 @@
   
     
     
+      
+        
       
         
       
@@ -3022,6 +3054,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../v7-benchmark-selection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V7 Benchmark Selection — Headroom AND Differential-Mechanism Fit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -3155,6 +3215,17 @@
     <span class="md-ellipsis">
       
         7. Kill-on-timeout subprocess differential — three fixes found by measuring, not guessing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-headroom-probe-with-no-per-task-timeout-hangs-for-hours-never-gate-a-launch-on-a-process-drain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Headroom probe with no per-task timeout hangs for hours; never gate a launch on a process-drain
       
     </span>
   </a>
@@ -3341,6 +3412,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-headroom-probe-with-no-per-task-timeout-hangs-for-hours-never-gate-a-launch-on-a-process-drain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Headroom probe with no per-task timeout hangs for hours; never gate a launch on a process-drain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#lessons" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3394,49 +3476,49 @@
       
       
       
-        <a href="../../tags/#tag:deliverable-hygiene" class="md-tag">deliverable-hygiene</a>
+        <a href="../v7-benchmark-selection/#tag:deliverable-hygiene" class="md-tag">deliverable-hygiene</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:finding" class="md-tag">finding</a>
+        <a href="../v7-benchmark-selection/#tag:finding" class="md-tag">finding</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:gotcha" class="md-tag">gotcha</a>
+        <a href="../v7-benchmark-selection/#tag:gotcha" class="md-tag">gotcha</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:harness" class="md-tag">harness</a>
+        <a href="../v7-benchmark-selection/#tag:harness" class="md-tag">harness</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:machine-safety" class="md-tag">machine-safety</a>
+        <a href="../v7-benchmark-selection/#tag:machine-safety" class="md-tag">machine-safety</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:subprocess" class="md-tag">subprocess</a>
+        <a href="../v7-benchmark-selection/#tag:subprocess" class="md-tag">subprocess</a>
       
     
       
       
       
       
-        <a href="../../tags/#tag:windows" class="md-tag">windows</a>
+        <a href="../v7-benchmark-selection/#tag:windows" class="md-tag">windows</a>
       
     
   </nav>
@@ -3596,6 +3678,28 @@ broken.</p>
 <p><strong>Fix summary.</strong> All three are in <code>verifier/verdict.py:_phi_stream_timeout</code> and
 <code>verifier/search.py:_collect_pool</code>, commit <code>0bef8e4</code>. The cached harvest is the performance
 fix; the READY handshake and tempfile sharing are the soundness fixes.</p>
+<h2 id="8-headroom-probe-with-no-per-task-timeout-hangs-for-hours-never-gate-a-launch-on-a-process-drain">8. Headroom probe with no per-task timeout hangs for hours; never gate a launch on a process-drain<a class="headerlink" href="#8-headroom-probe-with-no-per-task-timeout-hangs-for-hours-never-gate-a-launch-on-a-process-drain" title="Permanent link">&para;</a></h2>
+<p><strong>What happened.</strong> <code>scripts/haiku_headroom_probe.py</code> (the Haiku best-of-K EvalPlus headroom probe)
+had <strong>no per-task wall-clock timeout</strong>. On 2026-06-29 a single HumanEval+ task wedged a worker
+indefinitely — a crashed-session probe hung <strong>~11.5 h</strong>, and a parallel <code>--workers 5</code> resume hung on
+task 65/66 for <strong>~3.5 h</strong> (a normal best-of-8 is ~4 min). Nine orphaned <code>python</code> processes had to be
+killed to recover; the final tally (0/65 in-band) was unaffected, but the downstream BigCodeBench
+smoke — chained to launch <em>after</em> the probe drained — <strong>never started</strong>, because the chain waited on
+an <code>until [ procs == 0 ]</code> loop that the hung workers kept from ever reaching zero.</p>
+<p><strong>Why it's nasty.</strong> Two compounding traps: (a) an unbounded per-task probe turns one pathological
+generation (an infinite-loop candidate hitting an oracle with no timeout) into a multi-hour <em>silent</em>
+hang; (b) gating a downstream background launch on an "all python drained" condition means orphans
+or hangs block it <strong>forever</strong> — the dependent job looks "still waiting" when it will never run.</p>
+<p><strong>Fix.</strong> (1) Per-task wall-clock timeout that <em>kills</em> the wedged child — committed as <code>--task-timeout</code>
+(default 600 s) on <code>haiku_headroom_probe.py</code> via a Windows-safe <code>ProcessPoolExecutor.future.result(timeout=)</code>
++ process termination (POSIX <code>signal.alarm</code> does not exist on Windows); a timed-out task is recorded as
+an error and <strong>not</strong> written to disk, so a resumable re-run retries it (12 hermetic tests, commit
+<code>40179bb</code>). (2) Never chain a launch on a process-drain loop — launch the downstream job <strong>directly</strong>
+as a tracked background process and use a <strong>capped</strong> watcher (<code>until [ -f result ] || [ $i -ge N ]</code>) so
+a stall surfaces a warning instead of waiting silently. (3) When background tasks "run a long time,"
+first list <code>python.exe</code> with age + command line — age ≫ expected per-task time ⇒ wedged ⇒ kill by pid.
+<code>scripts/evoeval_headroom_probe.py</code> applies the lesson: each candidate is scored in a timeout-bounded
+<strong>subprocess</strong>, so a runaway generation cannot hang the host.</p>
 <h2 id="lessons">Lessons<a class="headerlink" href="#lessons" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Windows + LLM-CLI subprocess = force UTF-8.</strong> This single class of bug (encoding,
@@ -3681,7 +3785,7 @@ fix; the READY handshake and tempfile sharing are the soundness fixes.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../bird-gold-sql-noise/" class="md-footer__link md-footer__link--prev" aria-label="Previous: BIRD Gold-SQL Noise">
+          <a href="../v7-benchmark-selection/" class="md-footer__link md-footer__link--prev" aria-label="Previous: V7 Benchmark Selection — Headroom AND Differential-Mechanism Fit">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -3691,7 +3795,7 @@ fix; the READY handshake and tempfile sharing are the soundness fixes.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                BIRD Gold-SQL Noise
+                V7 Benchmark Selection — Headroom AND Differential-Mechanism Fit
               </div>
             </div>
           </a>
